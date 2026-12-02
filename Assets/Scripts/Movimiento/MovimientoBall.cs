@@ -7,16 +7,20 @@ public class MovimientoBall : MonoBehaviour
     [Header("Movement Settings")]
     public float speed = 5f; // Velocidad de la bola
     public float jumpForce = 5f; // Fuerza de salto
-    public float rotationSpeed = 10f; // Suavidad de la rotación
+    public float rotationSpeed = 10f; // Suavidad de la rotaciï¿½n
+    [SerializeField] private float dashSpeed = 6f;
+    [SerializeField] private float dashCooldown = 1f;
+
+    private float nextDashTime;
     private Rigidbody rb;
     private bool isGrounded;
 
     [Header("Camera Settings")]
-    public Transform playerCamera; // Cámara principal
-    public Transform cameraPivot; // Objeto vacío que sirve de pivote
-    public float cameraDistance = 5f; // Distancia de la cámara
-    public float cameraHeight = 2f; // Altura de la cámara
-    public float cameraSmoothTime = 0.1f; // Suavidad del seguimiento de la cámara
+    public Transform playerCamera; // Cï¿½mara principal
+    public Transform cameraPivot; // Objeto vacï¿½o que sirve de pivote
+    public float cameraDistance = 5f; // Distancia de la cï¿½mara
+    public float cameraHeight = 2f; // Altura de la cï¿½mara
+    public float cameraSmoothTime = 0.1f; // Suavidad del seguimiento de la cï¿½mara
     public float mouseSensitivity = 2f; // Sensibilidad del mouse
     private Vector3 cameraVelocity = Vector3.zero;
     private float yaw, pitch;
@@ -43,15 +47,21 @@ public class MovimientoBall : MonoBehaviour
         float moveX = Input.GetAxis("Horizontal");
         float moveZ = Input.GetAxis("Vertical");
 
-        // Dirección basada en la cámara
+        // Direcciï¿½n basada en la cï¿½mara
         Vector3 moveDirection = cameraPivot.forward * moveZ + cameraPivot.right * moveX;
         moveDirection.y = 0f; // Evitar que se incline
         moveDirection.Normalize();
+        
+        if (Input.GetKeyDown(KeyCode.LeftShift) && moveDirection.sqrMagnitude > 0f && Time.time >= nextDashTime)
+        {
+            rb.AddForce(moveDirection * dashSpeed, ForceMode.VelocityChange);
+            nextDashTime = Time.time + dashCooldown;
+        }
 
         // Aplicar fuerza al Rigidbody
         rb.AddForce(moveDirection * speed, ForceMode.Force);
 
-        // Si hay movimiento, rotar la bola en la dirección deseada
+        // Si hay movimiento, rotar la bola en la direcciï¿½n deseada
         if (moveDirection.magnitude > 0)
         {
             Quaternion targetRotation = Quaternion.LookRotation(moveDirection);
