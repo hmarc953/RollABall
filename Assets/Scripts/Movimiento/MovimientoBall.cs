@@ -113,6 +113,14 @@ public class MovimientoBall : MonoBehaviour
 
     private void OnTriggerEnter(Collider other)
     {
+        if (other.CompareTag("ShieldBoost"))
+        {
+            GameManager.Instance.playerHealth.ActivateShield();
+            other.enabled = false;
+            Destroy(other.gameObject);
+            return;
+        }
+        
         if (!other.CompareTag("SpeedBoost"))
         {
             return;
