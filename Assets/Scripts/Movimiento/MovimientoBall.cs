@@ -8,10 +8,22 @@ public class MovimientoBall : MonoBehaviour
     public float speed = 5f; // Velocidad de la bola
     public float jumpForce = 5f; // Fuerza de salto
     public float rotationSpeed = 10f; // Suavidad de la rotaci�n
+    
+    // Dash
     [SerializeField] private float dashSpeed = 6f;
     [SerializeField] private float dashCooldown = 1f;
 
     private float nextDashTime;
+    
+    // Speed Boost
+    [SerializeField] private Material speedBoostMaterial;
+
+    private Renderer ballRenderer;
+    private Material originalMaterial;
+    private Coroutine speedBoostRoutine;
+    private float speedMultiplier = 1f;
+    
+    
     private Rigidbody rb;
     private bool isGrounded;
 
@@ -28,6 +40,8 @@ public class MovimientoBall : MonoBehaviour
     void Start()
     {
         rb = GetComponent<Rigidbody>();
+        ballRenderer = GetComponent<Renderer>();
+        originalMaterial = ballRenderer.sharedMaterial;
         Cursor.lockState = CursorLockMode.Locked; // Bloquea el cursor
     }
 
@@ -59,7 +73,7 @@ public class MovimientoBall : MonoBehaviour
         }
 
         // Aplicar fuerza al Rigidbody
-        rb.AddForce(moveDirection * speed, ForceMode.Force);
+        rb.AddForce(moveDirection * speed * speedMultiplier, ForceMode.Force);
 
         // Si hay movimiento, rotar la bola en la direcci�n deseada
         if (moveDirection.magnitude > 0)
@@ -95,6 +109,36 @@ public class MovimientoBall : MonoBehaviour
         Vector3 targetPosition = transform.position - cameraPivot.forward * cameraDistance + Vector3.up * cameraHeight;
         playerCamera.position = Vector3.SmoothDamp(playerCamera.position, targetPosition, ref cameraVelocity, cameraSmoothTime);
         playerCamera.LookAt(transform.position + Vector3.up * 1.5f);
+    }
+
+    private void OnTriggerEnter(Collider other)
+    {
+        if (!other.CompareTag("SpeedBoost"))
+        {
+            return;
+        }
+
+        other.enabled = false;
+        Destroy(other.gameObject);
+
+        if (speedBoostRoutine != null)
+        {
+            StopCoroutine(speedBoostRoutine);
+        }
+
+        speedBoostRoutine = StartCoroutine(ApplySpeedBoost());
+    }
+
+    private IEnumerator ApplySpeedBoost()
+    {
+        speedMultiplier = 2f;
+        ballRenderer.sharedMaterial = speedBoostMaterial;
+
+        yield return new WaitForSeconds(10f);
+
+        speedMultiplier = 1f;
+        ballRenderer.sharedMaterial = originalMaterial;
+        speedBoostRoutine = null;
     }
 
     private void OnCollisionStay(Collision collision)
