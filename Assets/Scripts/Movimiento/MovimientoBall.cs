@@ -78,7 +78,7 @@ public class MovimientoBall : MonoBehaviour
         
         if (Input.GetKeyDown(KeyCode.LeftShift) && moveDirection.sqrMagnitude > 0f && Time.time >= nextDashTime)
         {
-            rb.AddForce(moveDirection * speed, ForceMode.Force);
+            rb.AddForce(moveDirection * dashSpeed, ForceMode.VelocityChange);
             nextDashTime = Time.time + dashCooldown;
             dashUntil = Time.time + 0.5f;
         }
@@ -98,7 +98,7 @@ public class MovimientoBall : MonoBehaviour
         // Salto
         if (Input.GetKeyDown(KeyCode.Space) && isGrounded)
         {
-            rb.AddForce(moveDirection * speed, ForceMode.Force);
+            rb.AddForce(Vector3.up * jumpForce, ForceMode.Impulse);
             isGrounded = false;
         }
     }
@@ -128,7 +128,7 @@ public class MovimientoBall : MonoBehaviour
         {
             GameManager.Instance.playerHealth.ActivateShield();
         }
-        else if (!other.CompareTag("HealthUp") || !GameManager.Instance.playerHealth.TryHeal(25f))
+        else if (!other.CompareTag("HealthUp") || !GameManager.Instance.playerHealth.TryHeal(50f))
         {
             return;
         }
