@@ -15,6 +15,13 @@ public class MovimientoBall : MonoBehaviour
 
     private float nextDashTime;
     
+    // Max Speed
+    [SerializeField] private float maxMoveSpeed = 5f;
+    [SerializeField] private float maxDashSpeed = 10f;
+    [SerializeField, Min(0.01f)] private float dashSlowdownDuration = 0.6f;
+
+    private float dashUntil = float.NegativeInfinity;
+    
     // Speed Boost
     [SerializeField] private Material speedBoostMaterial;
 
@@ -40,6 +47,9 @@ public class MovimientoBall : MonoBehaviour
     void Start()
     {
         rb = GetComponent<Rigidbody>();
+        Vector3 directionToPlayer = transform.position - playerCamera.position;
+        yaw = Mathf.Atan2(directionToPlayer.x, directionToPlayer.z) * Mathf.Rad2Deg;
+        cameraPivot.rotation = Quaternion.Euler(pitch, yaw, 0f);
         ballRenderer = GetComponent<Renderer>();
         originalMaterial = ballRenderer.sharedMaterial;
         Cursor.lockState = CursorLockMode.Locked; // Bloquea el cursor
@@ -54,6 +64,16 @@ public class MovimientoBall : MonoBehaviour
     void FixedUpdate()
     {
         SmoothCameraFollow();
+        float slowdownProgress = Mathf.Clamp01((Time.time - dashUntil) / dashSlowdownDuration);
+        float speedLimit = Mathf.Lerp(maxDashSpeed, maxMoveSpeed, slowdownProgress);
+        Vector3 velocity = rb.linearVelocity;
+        Vector3 horizontalVelocity = new Vector3(velocity.x, 0f, velocity.z);
+
+        if (horizontalVelocity.sqrMagnitude > speedLimit * speedLimit)
+        {
+            horizontalVelocity = horizontalVelocity.normalized * speedLimit;
+            rb.linearVelocity = new Vector3(horizontalVelocity.x, velocity.y, horizontalVelocity.z);
+        }
     }
 
     void HandleMovement()
@@ -70,6 +90,7 @@ public class MovimientoBall : MonoBehaviour
         {
             rb.AddForce(moveDirection * dashSpeed, ForceMode.VelocityChange);
             nextDashTime = Time.time + dashCooldown;
+            dashUntil = Time.time + 0.5f;
         }
 
         // Aplicar fuerza al Rigidbody
