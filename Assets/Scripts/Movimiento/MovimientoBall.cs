@@ -22,14 +22,6 @@ public class MovimientoBall : MonoBehaviour
 
     private float dashUntil = float.NegativeInfinity;
     
-    // Speed Boost
-    [SerializeField] private Material speedBoostMaterial;
-
-    private Renderer ballRenderer;
-    private Material originalMaterial;
-    private Coroutine speedBoostRoutine;
-    private float speedMultiplier = 1f;
-    
     
     private Rigidbody rb;
     private bool isGrounded;
@@ -50,8 +42,6 @@ public class MovimientoBall : MonoBehaviour
         Vector3 directionToPlayer = transform.position - playerCamera.position;
         yaw = Mathf.Atan2(directionToPlayer.x, directionToPlayer.z) * Mathf.Rad2Deg;
         cameraPivot.rotation = Quaternion.Euler(pitch, yaw, 0f);
-        ballRenderer = GetComponent<Renderer>();
-        originalMaterial = ballRenderer.sharedMaterial;
         Cursor.lockState = CursorLockMode.Locked; // Bloquea el cursor
     }
 
@@ -88,13 +78,13 @@ public class MovimientoBall : MonoBehaviour
         
         if (Input.GetKeyDown(KeyCode.LeftShift) && moveDirection.sqrMagnitude > 0f && Time.time >= nextDashTime)
         {
-            rb.AddForce(moveDirection * dashSpeed, ForceMode.VelocityChange);
+            rb.AddForce(moveDirection * speed, ForceMode.Force);
             nextDashTime = Time.time + dashCooldown;
             dashUntil = Time.time + 0.5f;
         }
 
         // Aplicar fuerza al Rigidbody
-        rb.AddForce(moveDirection * speed * speedMultiplier, ForceMode.Force);
+        rb.AddForce(moveDirection * speed, ForceMode.Force);
 
         // Si hay movimiento, rotar la bola en la direcci�n deseada
         if (moveDirection.magnitude > 0)
@@ -108,7 +98,7 @@ public class MovimientoBall : MonoBehaviour
         // Salto
         if (Input.GetKeyDown(KeyCode.Space) && isGrounded)
         {
-            rb.AddForce(Vector3.up * jumpForce, ForceMode.Impulse);
+            rb.AddForce(moveDirection * speed, ForceMode.Force);
             isGrounded = false;
         }
     }
@@ -137,37 +127,14 @@ public class MovimientoBall : MonoBehaviour
         if (other.CompareTag("ShieldBoost"))
         {
             GameManager.Instance.playerHealth.ActivateShield();
-            other.enabled = false;
-            Destroy(other.gameObject);
-            return;
         }
-        
-        if (!other.CompareTag("SpeedBoost"))
+        else if (!other.CompareTag("HealthUp") || !GameManager.Instance.playerHealth.TryHeal(25f))
         {
             return;
         }
 
         other.enabled = false;
         Destroy(other.gameObject);
-
-        if (speedBoostRoutine != null)
-        {
-            StopCoroutine(speedBoostRoutine);
-        }
-
-        speedBoostRoutine = StartCoroutine(ApplySpeedBoost());
-    }
-
-    private IEnumerator ApplySpeedBoost()
-    {
-        speedMultiplier = 2f;
-        ballRenderer.sharedMaterial = speedBoostMaterial;
-
-        yield return new WaitForSeconds(10f);
-
-        speedMultiplier = 1f;
-        ballRenderer.sharedMaterial = originalMaterial;
-        speedBoostRoutine = null;
     }
 
     private void OnCollisionStay(Collision collision)

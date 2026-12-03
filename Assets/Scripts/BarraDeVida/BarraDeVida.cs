@@ -39,6 +39,18 @@ public class BarraDeVida : MonoBehaviour
         UpdateHealthBar();
     }
 
+    public bool TryHeal(float amount)
+    {
+        if (currentHealth >= maxHealth)
+        {
+            return false;
+        }
+
+        currentHealth = Mathf.Min(currentHealth + amount, maxHealth);
+        UpdateHealthBar();
+        return true;
+    }
+
     public void TakeDamage(float damageAmount)
     {
         if (Time.time < shieldUntil)
